@@ -5,6 +5,8 @@
   "main": "miner.js",
   "scripts": {
     "start": "node miner.js",
+    "mine": "node miner.js",
+    "mine:cpu": "node miner.js",
     "check": "node check-state.js"
   },
   "keywords": [

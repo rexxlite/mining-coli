@@ -4,12 +4,15 @@ CLI miner untuk HASH256 dari `https://hash256.org/mine`.
 
 Script ini mengambil challenge dari smart contract, mencari nonce yang memenuhi difficulty, lalu submit transaksi `mine(nonce)` ke Ethereum mainnet.
 
+Miner default sekarang memakai semua core CPU yang tersedia melalui Node.js `worker_threads`, jadi bisa dipakai di VPS atau instance CPU Vast.ai.
+
 ## Peringatan
 
 - Mining ini memakai Ethereum mainnet.
 - Wallet harus punya ETH untuk gas.
 - Jangan pakai private key wallet utama. Lebih aman pakai wallet baru khusus mining.
 - Jangan commit file `.env`.
+- Jalankan hanya di server atau instance Vast.ai yang memang kamu sewa/izinkan.
 - Verifikasi sendiri alamat kontrak sebelum mengirim transaksi: `https://etherscan.io/address/0xAC7b5d06fa1e77D08aea40d46cB7C5923A87A0cc`.
 
 ## Kebutuhan
@@ -70,6 +73,9 @@ Isi `.env`:
 ```env
 RPC_URL=https://ethereum-rpc.publicnode.com
 PRIVATE_KEY=0xPRIVATE_KEY_WALLET_KAMU
+CPU_THREADS=auto
+BATCH_SIZE=50000
+REPORT_INTERVAL_MS=5000
 ```
 
 Simpan di nano:
@@ -88,10 +94,22 @@ npm run check
 
 Output akan menampilkan `genesisState` dan `miningState`.
 
-## Jalankan Miner
+## Jalankan CPU Miner
 
 ```bash
 npm start
+```
+
+Default `CPU_THREADS=auto` akan memakai jumlah CPU yang tersedia. Kalau mau mengatur manual:
+
+```bash
+CPU_THREADS=4 npm run mine:cpu
+```
+
+Opsi CLI juga tersedia:
+
+```bash
+node miner.js --threads=8 --batch-size=100000 --report-interval-ms=5000
 ```
 
 Contoh output:
@@ -105,11 +123,48 @@ Reward: ... HASH
 Difficulty: ...
 Epoch: ...
 Challenge: 0x...
-........
+CPU threads: 8 (available: 8)
+Batch size: 50000
+Start nonce: ...
+Scanned 1.20M hashes (240.00K/s)
 FOUND nonce: ...
 Hash: 0x...
+Worker: 3
 TX sent: 0x...
 Success block: ...
+```
+
+## Mining CPU di Vast.ai
+
+Pilih instance Vast.ai dengan banyak vCPU, lalu gunakan image Ubuntu/Node.js. Kalau image belum punya Node.js, install seperti instruksi di atas.
+
+Setelah masuk ke terminal instance:
+
+```bash
+git clone https://github.com/mrfunntastiic/hash256-cli
+cd hash256-cli
+npm install
+cp .env.example .env
+nano .env
+```
+
+Isi `RPC_URL`, `PRIVATE_KEY`, dan biarkan `CPU_THREADS=auto` agar miner memakai semua vCPU yang tersedia. Jalankan:
+
+```bash
+npm run mine:cpu
+```
+
+Untuk menjalankan di background:
+
+```bash
+nohup npm run mine:cpu > miner.log 2>&1 &
+tail -f miner.log
+```
+
+Kalau ingin membatasi penggunaan CPU di Vast.ai:
+
+```bash
+CPU_THREADS=2 npm run mine:cpu
 ```
 
 ## Error Umum
@@ -147,6 +202,14 @@ Harus ada:
 ```env
 RPC_URL=...
 PRIVATE_KEY=...
+```
+
+### Miner terlalu berat di CPU
+
+Turunkan jumlah worker:
+
+```bash
+CPU_THREADS=2 npm run mine:cpu
 ```
 
 ### `insufficient funds`
